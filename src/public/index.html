@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FileShare</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<!-- ── Login ── -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">📁</div>
+    <h1>FileShare</h1>
+    <p>Digite o PIN para acessar</p>
+    <div class="pin-row" id="pin-row"></div>
+    <button class="btn btn-primary" onclick="doLogin()">Entrar</button>
+    <div class="login-error" id="login-error"></div>
+  </div>
+</div>
+
+<!-- ── App ── -->
+<div id="app-screen" style="display:none">
+  <header>
+    <div class="header-brand">
+      <span class="icon">📁</span> FileShare
+    </div>
+    <button class="btn btn-ghost" onclick="doLogout()">Sair</button>
+  </header>
+
+  <main>
+    <!-- Drop zone -->
+    <div class="drop-zone" id="drop-zone">
+      <input type="file" id="file-input" multiple />
+      <div class="drop-zone-icon">☁️</div>
+      <p><strong>Clique ou arraste arquivos aqui</strong></p>
+      <p>Até 50 arquivos por vez</p>
+    </div>
+
+    <!-- Progress -->
+    <div id="upload-progress-wrap">
+      <div class="progress-label">
+        <span id="progress-text">Enviando…</span>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progress-fill"></div>
+      </div>
+    </div>
+
+    <!-- Search -->
+    <div class="search-row">
+      <div class="search-wrap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input type="text" id="search-input" placeholder="Buscar arquivos…" oninput="renderFiles()" />
+      </div>
+    </div>
+
+    <!-- File list -->
+    <div id="file-list"></div>
+  </main>
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
