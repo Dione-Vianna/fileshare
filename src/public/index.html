@@ -33,9 +33,13 @@
     <!-- Drop zone -->
     <div class="drop-zone" id="drop-zone">
       <input type="file" id="file-input" multiple />
+      <input type="file" id="folder-input" webkitdirectory directory multiple style="display:none" />
       <div class="drop-zone-icon">☁️</div>
-      <p><strong>Clique ou arraste arquivos aqui</strong></p>
-      <p>Até 50 arquivos por vez</p>
+      <p><strong>Clique ou arraste arquivos e pastas aqui</strong></p>
+      <div class="drop-zone-actions">
+        <button class="btn btn-accent btn-sm" id="btn-upload-folder" type="button">📂 Enviar Pasta</button>
+      </div>
+      <p class="drop-zone-hint">Até 50 arquivos por vez</p>
     </div>
 
     <!-- Progress -->

@@ -201,9 +201,65 @@ app.post('/api/folders', requireAuth, async (req, res) => {
 });
 
 // POST /api/upload
-app.post('/api/upload', requireAuth, upload.array('files', 50), (req, res) => {
-  if (!req.files?.length) return res.status(400).json({ error: 'No files received' });
-  res.json({ uploaded: req.files.length });
+app.post('/api/upload', requireAuth, upload.array('files', 50), async (req, res) => {
+  try {
+    if (!req.files?.length) return res.status(400).json({ error: 'No files received' });
+
+    const basePath = req.body.basePath || '';
+    let relativePaths = [];
+
+    // Parse relativePaths — sent as repeated form fields (one per file)
+    if (req.body.relativePaths) {
+      relativePaths = Array.isArray(req.body.relativePaths)
+        ? req.body.relativePaths
+        : [req.body.relativePaths];
+    }
+
+    // Folder upload: move files to correct subdirectories preserving structure
+    if (relativePaths.length) {
+      if (relativePaths.length !== req.files.length) {
+        // Clean up uploaded files on mismatch
+        await Promise.all(req.files.map(f => fs.promises.unlink(f.path).catch(() => {})));
+        return res.status(400).json({ error: 'Mismatch between files and relative paths' });
+      }
+
+      for (let i = 0; i < req.files.length; i++) {
+        const relPath = relativePaths[i];
+        const dirPart = path.dirname(relPath);
+        const filePart = path.basename(relPath);
+
+        // Build target directory: basePath + relative directory structure
+        const subDir = basePath ? path.join(basePath, dirPart) : dirPart;
+        const targetDir = resolveSafePath(UPLOADS_DIR, subDir);
+        await fs.promises.mkdir(targetDir, { recursive: true });
+
+        // Sanitize the original filename and add timestamp prefix
+        const sanitized = filePart
+          .replace(/[^a-zA-Z0-9._\-\u00C0-\u017E ]/g, '_')
+          .replace(/\s+/g, '_');
+        const targetFile = path.join(targetDir, `${Date.now()}_${sanitized}`);
+
+        await fs.promises.rename(req.files[i].path, targetFile);
+      }
+    } else if (basePath) {
+      // Regular file upload into a subdirectory (current folder)
+      const targetDir = resolveSafePath(UPLOADS_DIR, basePath);
+      await fs.promises.mkdir(targetDir, { recursive: true });
+
+      for (const file of req.files) {
+        const dest = path.join(targetDir, path.basename(file.path));
+        await fs.promises.rename(file.path, dest);
+      }
+    }
+    // If no basePath and no relativePaths, files stay in UPLOADS_DIR (default multer behavior)
+
+    res.json({ uploaded: req.files.length });
+  } catch (err) {
+    if (err.message === 'Path traversal detected' || err.message === 'Invalid path') {
+      return res.status(400).json({ error: err.message });
+    }
+    res.status(500).json({ error: 'Failed to upload files' });
+  }
 });
 
 // GET /api/download/* (supports subdirectory paths, e.g. /api/download/folder/file.txt)
