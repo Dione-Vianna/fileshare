@@ -61,6 +61,33 @@ function requireAuth(req, res, next) {
   }
 }
 
+// ─── Helpers ───────────────────────────────────────────────────────────────
+
+/**
+ * Resolve a user-supplied path safely within a base directory.
+ * Prevents path traversal attacks (../, absolute paths, etc.)
+ * Returns the resolved absolute path or throws an error.
+ */
+function resolveSafePath(basePath, userPath) {
+  if (!userPath) return basePath;
+
+  // Reject paths containing null bytes
+  if (userPath.includes('\0')) {
+    throw new Error('Invalid path');
+  }
+
+  // Normalize and resolve the full path
+  const resolved = path.resolve(basePath, userPath);
+
+  // Ensure the resolved path starts with basePath
+  const normalizedBase = path.resolve(basePath) + path.sep;
+  if (!resolved.startsWith(normalizedBase) && resolved !== path.resolve(basePath)) {
+    throw new Error('Path traversal detected');
+  }
+
+  return resolved;
+}
+
 // ─── Routes ────────────────────────────────────────────────────────────────
 
 // POST /api/login
@@ -90,27 +117,50 @@ app.get('/api/me', requireAuth, (_req, res) => {
   res.json({ authenticated: true });
 });
 
-// GET /api/files
-app.get('/api/files', requireAuth, async (_req, res) => {
+// GET /api/files?path=/optional/subdir
+app.get('/api/files', requireAuth, async (req, res) => {
   try {
-    const entries = await fs.promises.readdir(UPLOADS_DIR);
+    const userPath = req.query.path || '';
+    const targetDir = resolveSafePath(UPLOADS_DIR, userPath);
+
+    // Verify the target is a directory
+    const dirStat = await fs.promises.stat(targetDir);
+    if (!dirStat.isDirectory()) {
+      return res.status(400).json({ error: 'Path is not a directory' });
+    }
+
+    const entries = await fs.promises.readdir(targetDir);
     const files = await Promise.all(
-      entries.map(async (saved) => {
-        const full = path.join(UPLOADS_DIR, saved);
+      entries.map(async (name) => {
+        const full = path.join(targetDir, name);
         const stat = await fs.promises.stat(full);
-        // Strip timestamp prefix to recover original name
-        const original = saved.replace(/^\d+_/, '');
+        const isDir = stat.isDirectory();
+        // Strip timestamp prefix to recover original name (files only)
+        const original = isDir ? name : name.replace(/^\d+_/, '');
+        // Build the relative path from UPLOADS_DIR for use in other API calls
+        const relativePath = path.relative(UPLOADS_DIR, full);
         return {
-          saved,          // name on disk (used for download/delete)
-          name: original, // display name
-          size: stat.size,
+          saved: relativePath,  // relative path on disk (used for download/delete)
+          name: original,       // display name
+          type: isDir ? 'directory' : 'file',
+          size: isDir ? 0 : stat.size,
           mtime: stat.mtime.toISOString(),
         };
       })
     );
-    files.sort((a, b) => new Date(b.mtime) - new Date(a.mtime));
+    // Sort: directories first, then by date descending
+    files.sort((a, b) => {
+      if (a.type !== b.type) return a.type === 'directory' ? -1 : 1;
+      return new Date(b.mtime) - new Date(a.mtime);
+    });
     res.json(files);
   } catch (err) {
+    if (err.message === 'Path traversal detected' || err.message === 'Invalid path') {
+      return res.status(400).json({ error: err.message });
+    }
+    if (err.code === 'ENOENT') {
+      return res.status(404).json({ error: 'Directory not found' });
+    }
     res.status(500).json({ error: 'Failed to list files' });
   }
 });
@@ -121,11 +171,13 @@ app.post('/api/upload', requireAuth, upload.array('files', 50), (req, res) => {
   res.json({ uploaded: req.files.length });
 });
 
-// GET /api/download/:filename
-app.get('/api/download/:filename', requireAuth, async (req, res) => {
+// GET /api/download/* (supports subdirectory paths, e.g. /api/download/folder/file.txt)
+app.get('/api/download/*', requireAuth, async (req, res) => {
   try {
-    const filename = path.basename(req.params.filename);
-    const filepath = path.join(UPLOADS_DIR, filename);
+    const userPath = req.params[0];
+    if (!userPath) return res.status(400).json({ error: 'No file specified' });
+
+    const filepath = resolveSafePath(UPLOADS_DIR, userPath);
 
     try {
       await fs.promises.access(filepath);
@@ -133,7 +185,13 @@ app.get('/api/download/:filename', requireAuth, async (req, res) => {
       return res.status(404).json({ error: 'File not found' });
     }
 
-    const original = filename.replace(/^\d+_/, '');
+    const stat = await fs.promises.stat(filepath);
+    if (stat.isDirectory()) {
+      return res.status(400).json({ error: 'Cannot download a directory directly' });
+    }
+
+    const basename = path.basename(userPath);
+    const original = basename.replace(/^\d+_/, '');
     const mimeType = mime.lookup(original) || 'application/octet-stream';
 
     res.setHeader('Content-Type', mimeType);
@@ -143,15 +201,25 @@ app.get('/api/download/:filename', requireAuth, async (req, res) => {
     );
     res.sendFile(filepath);
   } catch (err) {
+    if (err.message === 'Path traversal detected' || err.message === 'Invalid path') {
+      return res.status(400).json({ error: err.message });
+    }
     res.status(500).json({ error: 'Failed to download file' });
   }
 });
 
-// DELETE /api/files/:filename
-app.delete('/api/files/:filename', requireAuth, async (req, res) => {
+// DELETE /api/files/* (supports subdirectory paths, deletes folders recursively)
+app.delete('/api/files/*', requireAuth, async (req, res) => {
   try {
-    const filename = path.basename(req.params.filename);
-    const filepath = path.join(UPLOADS_DIR, filename);
+    const userPath = req.params[0];
+    if (!userPath) return res.status(400).json({ error: 'No path specified' });
+
+    const filepath = resolveSafePath(UPLOADS_DIR, userPath);
+
+    // Prevent deleting the uploads root itself
+    if (filepath === path.resolve(UPLOADS_DIR)) {
+      return res.status(400).json({ error: 'Cannot delete root directory' });
+    }
 
     try {
       await fs.promises.access(filepath);
@@ -159,9 +227,17 @@ app.delete('/api/files/:filename', requireAuth, async (req, res) => {
       return res.status(404).json({ error: 'File not found' });
     }
 
-    await fs.promises.unlink(filepath);
+    const stat = await fs.promises.stat(filepath);
+    if (stat.isDirectory()) {
+      await fs.promises.rm(filepath, { recursive: true });
+    } else {
+      await fs.promises.unlink(filepath);
+    }
     res.json({ ok: true });
   } catch (err) {
+    if (err.message === 'Path traversal detected' || err.message === 'Invalid path') {
+      return res.status(400).json({ error: err.message });
+    }
     res.status(500).json({ error: 'Failed to delete file' });
   }
 });

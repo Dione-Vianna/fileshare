@@ -43,7 +43,7 @@ Este plano cobre a refatoração do código existente e a implementação de 3 n
 
 ---
 
-## Passo 3 — Reestruturar o storage para suportar pastas
+## Passo 3 — Reestruturar o storage para suportar pastas ✅
 
 **Objetivo:** Mudar o modelo de storage de flat-file para hierárquico, permitindo subdiretórios dentro de `uploads/`.
 
@@ -51,13 +51,13 @@ Este plano cobre a refatoração do código existente e a implementação de 3 n
 - `src/server.js` (rotas de listagem, upload, download e delete)
 
 **Tarefas:**
-- [ ] Alterar `GET /api/files` para aceitar query param `?path=/caminho` indicando o diretório a listar
-- [ ] Retornar no JSON um campo `type: 'file' | 'directory'` para cada entrada
-- [ ] Adicionar validação de path traversal (`../`) em todas as rotas que recebem caminhos
-- [ ] Criar helper `resolveSafePath(basePath, userPath)` que garante que o caminho resultante está dentro de `UPLOADS_DIR`
-- [ ] Atualizar `GET /api/download/:filename` para aceitar paths com subdiretórios (ex: `pasta/subpasta/arquivo.txt`)
-- [ ] Atualizar `DELETE /api/files/:filename` para aceitar paths com subdiretórios
-- [ ] Permitir deletar pastas (recursivo com `fs.promises.rm({ recursive: true })`)
+- [x] Alterar `GET /api/files` para aceitar query param `?path=/caminho` indicando o diretório a listar
+- [x] Retornar no JSON um campo `type: 'file' | 'directory'` para cada entrada
+- [x] Adicionar validação de path traversal (`../`) em todas as rotas que recebem caminhos
+- [x] Criar helper `resolveSafePath(basePath, userPath)` que garante que o caminho resultante está dentro de `UPLOADS_DIR`
+- [x] Atualizar `GET /api/download/:filename` para aceitar paths com subdiretórios (ex: `pasta/subpasta/arquivo.txt`)
+- [x] Atualizar `DELETE /api/files/:filename` para aceitar paths com subdiretórios
+- [x] Permitir deletar pastas (recursivo com `fs.promises.rm({ recursive: true })`)
 
 ---
 
