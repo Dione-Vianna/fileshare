@@ -8,6 +8,7 @@ const path = require('path');
 const fs = require('fs');
 const mime = require('mime-types');
 const archiver = require('archiver');
+const rateLimit = require('express-rate-limit');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -16,6 +17,15 @@ const SESSION_SECRET = process.env.SESSION_SECRET || 'fallback_secret_change_me'
 const UPLOADS_DIR = path.join(__dirname, '..', 'uploads');
 const JWT_EXPIRY = '7d';
 const COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
+const MAX_DIR_DEPTH = 10;
+
+// Warn if SESSION_SECRET is using the default value
+if (SESSION_SECRET === 'fallback_secret_change_me') {
+  console.warn(
+    '\x1b[33m⚠  WARNING: SESSION_SECRET is using the default value. ' +
+    'Set the SESSION_SECRET environment variable to a secure random string before deploying to production.\x1b[0m'
+  );
+}
 
 // Ensure uploads directory exists
 async function ensureUploadsDir() {
@@ -41,6 +51,15 @@ const storage = multer.diskStorage({
 const upload = multer({
   storage,
   limits: { files: 50, fileSize: 10 * 1024 * 1024 * 1024 }, // 10 GB per file
+});
+
+// Rate limiter for login endpoint
+const loginLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 5,              // 5 attempts per minute
+  message: { error: 'Too many login attempts. Try again in a minute.' },
+  standardHeaders: true,
+  legacyHeaders: false,
 });
 
 // Middleware
@@ -77,6 +96,12 @@ function resolveSafePath(basePath, userPath) {
     throw new Error('Invalid path');
   }
 
+  // Reject paths with explicit traversal patterns
+  const normalized = userPath.replace(/\\/g, '/');
+  if (normalized.split('/').some(seg => seg === '..')) {
+    throw new Error('Path traversal detected');
+  }
+
   // Normalize and resolve the full path
   const resolved = path.resolve(basePath, userPath);
 
@@ -86,13 +111,41 @@ function resolveSafePath(basePath, userPath) {
     throw new Error('Path traversal detected');
   }
 
+  // Enforce maximum directory depth
+  const relativePart = path.relative(basePath, resolved);
+  const depth = relativePart.split(path.sep).filter(Boolean).length;
+  if (depth > MAX_DIR_DEPTH) {
+    throw new Error(`Maximum directory depth of ${MAX_DIR_DEPTH} exceeded`);
+  }
+
   return resolved;
+}
+
+/**
+ * Sanitize a folder name using the same rules as file sanitization.
+ * Returns the sanitized name or throws if the result is empty.
+ */
+function sanitizeName(name) {
+  const sanitized = name
+    .replace(/[^a-zA-Z0-9._\-\u00C0-\u017E ]/g, '_')
+    .replace(/\s+/g, '_')
+    .replace(/^\.+/, '');        // strip leading dots
+  if (!sanitized) throw new Error('Invalid name');
+  return sanitized;
+}
+
+/**
+ * Check if an error is a path validation error (traversal, invalid, or depth).
+ */
+function isPathError(err) {
+  return ['Path traversal detected', 'Invalid path', 'Invalid name'].includes(err.message)
+    || err.message.startsWith('Maximum directory depth');
 }
 
 // ─── Routes ────────────────────────────────────────────────────────────────
 
 // POST /api/login
-app.post('/api/login', (req, res) => {
+app.post('/api/login', loginLimiter, (req, res) => {
   const { pin } = req.body;
   if (!pin || String(pin) !== String(PIN_CODE)) {
     return res.status(401).json({ error: 'Invalid PIN' });
@@ -156,7 +209,7 @@ app.get('/api/files', requireAuth, async (req, res) => {
     });
     res.json(files);
   } catch (err) {
-    if (err.message === 'Path traversal detected' || err.message === 'Invalid path') {
+    if (isPathError(err)) {
       return res.status(400).json({ error: err.message });
     }
     if (err.code === 'ENOENT') {
@@ -174,13 +227,22 @@ app.post('/api/folders', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Path is required' });
     }
 
-    // Validate folder name (no special characters that could cause issues)
-    const folderName = path.basename(folderPath);
-    if (!folderName || /[<>:"|?*\0]/.test(folderName) || folderName.startsWith('.')) {
+    // Sanitize the folder name using the same rules as file names
+    const rawName = path.basename(folderPath);
+    let sanitizedFolderName;
+    try {
+      sanitizedFolderName = sanitizeName(rawName);
+    } catch {
       return res.status(400).json({ error: 'Invalid folder name' });
     }
 
-    const targetPath = resolveSafePath(UPLOADS_DIR, folderPath);
+    // Rebuild path with sanitized folder name
+    const parentDir = path.dirname(folderPath);
+    const sanitizedPath = parentDir && parentDir !== '.'
+      ? path.join(parentDir, sanitizedFolderName)
+      : sanitizedFolderName;
+
+    const targetPath = resolveSafePath(UPLOADS_DIR, sanitizedPath);
 
     // Check if already exists
     try {
@@ -194,7 +256,7 @@ app.post('/api/folders', requireAuth, async (req, res) => {
     const relativePath = path.relative(UPLOADS_DIR, targetPath);
     res.json({ ok: true, path: relativePath });
   } catch (err) {
-    if (err.message === 'Path traversal detected' || err.message === 'Invalid path') {
+    if (isPathError(err)) {
       return res.status(400).json({ error: err.message });
     }
     res.status(500).json({ error: 'Failed to create folder' });
@@ -256,7 +318,7 @@ app.post('/api/upload', requireAuth, upload.array('files', 50), async (req, res)
 
     res.json({ uploaded: req.files.length });
   } catch (err) {
-    if (err.message === 'Path traversal detected' || err.message === 'Invalid path') {
+    if (isPathError(err)) {
       return res.status(400).json({ error: err.message });
     }
     res.status(500).json({ error: 'Failed to upload files' });
@@ -293,7 +355,7 @@ app.get('/api/download/*', requireAuth, async (req, res) => {
     );
     res.sendFile(filepath);
   } catch (err) {
-    if (err.message === 'Path traversal detected' || err.message === 'Invalid path') {
+    if (isPathError(err)) {
       return res.status(400).json({ error: err.message });
     }
     res.status(500).json({ error: 'Failed to download file' });
@@ -340,7 +402,7 @@ app.get('/api/download-folder', requireAuth, async (req, res) => {
     archive.directory(targetDir, folderName);
     await archive.finalize();
   } catch (err) {
-    if (err.message === 'Path traversal detected' || err.message === 'Invalid path') {
+    if (isPathError(err)) {
       return res.status(400).json({ error: err.message });
     }
     if (!res.headersSent) {
@@ -376,7 +438,7 @@ app.delete('/api/files/*', requireAuth, async (req, res) => {
     }
     res.json({ ok: true });
   } catch (err) {
-    if (err.message === 'Path traversal detected' || err.message === 'Invalid path') {
+    if (isPathError(err)) {
       return res.status(400).json({ error: err.message });
     }
     res.status(500).json({ error: 'Failed to delete file' });
@@ -386,6 +448,14 @@ app.delete('/api/files/*', requireAuth, async (req, res) => {
 // Catch-all → SPA
 app.get('*', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+// Global error handler — catches unhandled errors from all routes/middleware
+app.use((err, _req, res, _next) => {
+  console.error('Unhandled error:', err);
+  if (!res.headersSent) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
 });
 
 app.listen(PORT, '0.0.0.0', () => {

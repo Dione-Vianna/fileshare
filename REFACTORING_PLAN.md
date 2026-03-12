@@ -166,17 +166,17 @@ GET /api/download-folder?path=/caminho/da/pasta
 
 ---
 
-## Passo 8 — Melhorias de segurança e robustez
+## Passo 8 — Melhorias de segurança e robustez ✅
 
 **Objetivo:** Corrigir problemas de segurança e estabilidade identificados no review.
 
 **Tarefas:**
-- [ ] Instalar e configurar `express-rate-limit` no endpoint `/api/login` (ex: 5 tentativas por minuto)
-- [ ] Adicionar validação rigorosa de path traversal em TODAS as rotas que aceitam caminhos
-- [ ] Garantir que `SESSION_SECRET` não usa o valor default (logar warning ou impedir startup)
-- [ ] Adicionar tratamento de erro global: `app.use((err, req, res, next) => ...)`
-- [ ] Sanitizar nomes de pasta (mesma lógica de sanitização de filenames)
-- [ ] Limitar profundidade máxima de diretórios (ex: 10 níveis) para evitar abuse
+- [x] Instalar e configurar `express-rate-limit` no endpoint `/api/login` (ex: 5 tentativas por minuto)
+- [x] Adicionar validação rigorosa de path traversal em TODAS as rotas que aceitam caminhos
+- [x] Garantir que `SESSION_SECRET` não usa o valor default (logar warning ou impedir startup)
+- [x] Adicionar tratamento de erro global: `app.use((err, req, res, next) => ...)`
+- [x] Sanitizar nomes de pasta (mesma lógica de sanitização de filenames)
+- [x] Limitar profundidade máxima de diretórios (ex: 10 níveis) para evitar abuse
 
 ---
 
