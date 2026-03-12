@@ -49,7 +49,15 @@
       </div>
     </div>
 
-    <!-- Search -->
+    <!-- Breadcrumb -->
+    <div class="breadcrumb-row">
+      <button class="btn btn-ghost btn-sm" id="btn-back" onclick="navigateUp()" style="display:none" title="Voltar">← Voltar</button>
+      <div class="breadcrumb" id="breadcrumb">
+        <span class="breadcrumb-item">Home</span>
+      </div>
+    </div>
+
+    <!-- Search + New Folder -->
     <div class="search-row">
       <div class="search-wrap">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -57,11 +65,26 @@
         </svg>
         <input type="text" id="search-input" placeholder="Buscar arquivos…" oninput="renderFiles()" />
       </div>
+      <button class="btn btn-accent btn-sm" onclick="openNewFolderModal()" title="Nova Pasta">📁+ Nova Pasta</button>
     </div>
 
     <!-- File list -->
     <div id="file-list"></div>
   </main>
+</div>
+
+<!-- New Folder Modal -->
+<div class="modal-overlay" id="new-folder-modal" style="display:none" onclick="if(event.target===this)closeNewFolderModal()">
+  <div class="modal-card">
+    <h3>Nova Pasta</h3>
+    <input type="text" id="new-folder-input" placeholder="Nome da pasta" maxlength="255"
+           onkeydown="if(event.key==='Enter')createFolder();if(event.key==='Escape')closeNewFolderModal()" />
+    <div class="login-error" id="new-folder-error"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeNewFolderModal()">Cancelar</button>
+      <button class="btn btn-primary btn-sm" onclick="createFolder()">Criar</button>
+    </div>
+  </div>
 </div>
 
 <script src="js/app.js"></script>

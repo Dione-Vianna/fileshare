@@ -165,6 +165,41 @@ app.get('/api/files', requireAuth, async (req, res) => {
   }
 });
 
+// POST /api/folders
+app.post('/api/folders', requireAuth, async (req, res) => {
+  try {
+    const { path: folderPath } = req.body;
+    if (!folderPath || typeof folderPath !== 'string') {
+      return res.status(400).json({ error: 'Path is required' });
+    }
+
+    // Validate folder name (no special characters that could cause issues)
+    const folderName = path.basename(folderPath);
+    if (!folderName || /[<>:"|?*\0]/.test(folderName) || folderName.startsWith('.')) {
+      return res.status(400).json({ error: 'Invalid folder name' });
+    }
+
+    const targetPath = resolveSafePath(UPLOADS_DIR, folderPath);
+
+    // Check if already exists
+    try {
+      await fs.promises.access(targetPath);
+      return res.status(409).json({ error: 'Folder already exists' });
+    } catch {
+      // Does not exist — good, proceed
+    }
+
+    await fs.promises.mkdir(targetPath, { recursive: true });
+    const relativePath = path.relative(UPLOADS_DIR, targetPath);
+    res.json({ ok: true, path: relativePath });
+  } catch (err) {
+    if (err.message === 'Path traversal detected' || err.message === 'Invalid path') {
+      return res.status(400).json({ error: err.message });
+    }
+    res.status(500).json({ error: 'Failed to create folder' });
+  }
+});
+
 // POST /api/upload
 app.post('/api/upload', requireAuth, upload.array('files', 50), (req, res) => {
   if (!req.files?.length) return res.status(400).json({ error: 'No files received' });

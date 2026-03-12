@@ -61,7 +61,7 @@ Este plano cobre a refatoração do código existente e a implementação de 3 n
 
 ---
 
-## Passo 4 — Implementar criação de pastas
+## Passo 4 — Implementar criação de pastas ✅
 
 **Objetivo:** Permitir que o usuário crie pastas dentro do file manager.
 
@@ -74,23 +74,23 @@ Body: { "path": "/caminho/da/nova/pasta" }
 ```
 
 **Tarefas:**
-- [ ] Criar rota `POST /api/folders` protegida por `requireAuth`
-- [ ] Validar que o path não contém traversal (`../`)
-- [ ] Usar `fs.promises.mkdir(targetPath, { recursive: true })`
-- [ ] Retornar erro 409 se a pasta já existir
-- [ ] Retornar `{ ok: true, path: "/caminho/criado" }`
+- [x] Criar rota `POST /api/folders` protegida por `requireAuth`
+- [x] Validar que o path não contém traversal (`../`)
+- [x] Usar `fs.promises.mkdir(targetPath, { recursive: true })`
+- [x] Retornar erro 409 se a pasta já existir
+- [x] Retornar `{ ok: true, path: "/caminho/criado" }`
 
 ### Frontend
 
 **Tarefas:**
-- [ ] Adicionar botão "Nova Pasta" ao lado da barra de busca
-- [ ] Criar modal/dialog para digitar o nome da pasta
-- [ ] Validar nome da pasta no cliente (sem caracteres especiais, sem `..`)
-- [ ] Chamar `POST /api/folders` com o path atual + nome
-- [ ] Recarregar lista de arquivos após criação
-- [ ] Exibir pastas na lista com ícone de pasta (📁) e comportamento de navegação (clicar abre a pasta)
-- [ ] Adicionar breadcrumb de navegação mostrando o caminho atual (ex: `Home > Documentos > Projetos`)
-- [ ] Adicionar botão "Voltar" para navegar ao diretório pai
+- [x] Adicionar botão "Nova Pasta" ao lado da barra de busca
+- [x] Criar modal/dialog para digitar o nome da pasta
+- [x] Validar nome da pasta no cliente (sem caracteres especiais, sem `..`)
+- [x] Chamar `POST /api/folders` com o path atual + nome
+- [x] Recarregar lista de arquivos após criação
+- [x] Exibir pastas na lista com ícone de pasta (📁) e comportamento de navegação (clicar abre a pasta)
+- [x] Adicionar breadcrumb de navegação mostrando o caminho atual (ex: `Home > Documentos > Projetos`)
+- [x] Adicionar botão "Voltar" para navegar ao diretório pai
 
 ---
 

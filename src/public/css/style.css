@@ -256,6 +256,79 @@ main {
 .search-wrap input:focus { border-color: var(--accent2); }
 .search-wrap input::placeholder { color: var(--muted); }
 
+/* ── Breadcrumb ── */
+.breadcrumb-row {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+  font-size: .88rem;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.breadcrumb-sep { color: var(--border); }
+.breadcrumb-link { cursor: pointer; transition: color .15s; }
+.breadcrumb-link:hover { color: var(--accent3); }
+
+/* ── Buttons ── */
+.btn-sm { padding: .45rem .85rem; font-size: .82rem; }
+.btn-accent {
+  background: rgba(124,58,237,.15);
+  color: var(--accent3);
+  border: 1px solid rgba(124,58,237,.3);
+  white-space: nowrap;
+}
+.btn-accent:hover { background: rgba(124,58,237,.25); }
+
+/* ── Modal ── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+}
+.modal-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.75rem;
+  width: 100%;
+  max-width: 380px;
+  box-shadow: 0 25px 60px rgba(0,0,0,.5);
+}
+.modal-card h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+.modal-card input[type="text"] {
+  width: 100%;
+  padding: .65rem .85rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: .9rem;
+  outline: none;
+  transition: border-color .2s;
+}
+.modal-card input[type="text"]:focus { border-color: var(--accent2); }
+.modal-card input[type="text"]::placeholder { color: var(--muted); }
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: .5rem;
+  margin-top: 1rem;
+}
+
 /* ── File list ── */
 #file-list { display: flex; flex-direction: column; gap: .6rem; }
 
@@ -271,6 +344,8 @@ main {
   animation: fadeUp .2s ease both;
 }
 .file-card:hover { border-color: var(--accent); }
+.file-card-folder { cursor: pointer; }
+.file-card-folder:hover { background: var(--surface2); }
 
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(8px); }
