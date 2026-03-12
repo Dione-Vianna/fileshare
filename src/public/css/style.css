@@ -278,6 +278,8 @@ main {
   font-size: .88rem;
   color: var(--muted);
   flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
 }
 .breadcrumb-sep { color: var(--border); }
 .breadcrumb-link { cursor: pointer; transition: color .15s; }

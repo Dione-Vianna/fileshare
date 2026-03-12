@@ -124,8 +124,9 @@ function renderBreadcrumb() {
   }
   container.innerHTML = html;
 
-  // Show/hide back button
+  // Show/hide back button and download-all button
   document.getElementById('btn-back').style.display = currentPath ? 'inline-flex' : 'none';
+  document.getElementById('btn-download-all').style.display = currentPath ? 'inline-flex' : 'none';
 }
 
 // ── File list ──────────────────────────────────────────────────────────────
@@ -166,6 +167,7 @@ function renderFiles() {
             <div class="file-meta">Pasta · ${formatDate(f.mtime)}</div>
           </div>
           <div class="file-actions">
+            <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation(); downloadFolder('${esc(f.saved)}')" title="Baixar pasta como ZIP">⬇</button>
             <button class="btn btn-danger" onclick="event.stopPropagation(); deleteFile('${esc(f.saved)}')" title="Excluir">🗑</button>
           </div>
         </div>`;
@@ -198,6 +200,17 @@ async function deleteFile(saved) {
   } else {
     toast('Erro ao excluir', 'error');
   }
+}
+
+// ── Folder download ─────────────────────────────────────────────────────────
+function downloadFolder(folderPath) {
+  toast('Preparando download…', 'success');
+  window.location.href = `/api/download-folder?path=${encodeURIComponent(folderPath)}`;
+}
+
+function downloadCurrentFolder() {
+  if (!currentPath) return;
+  downloadFolder(currentPath);
 }
 
 // ── New folder ──────────────────────────────────────────────────────────────

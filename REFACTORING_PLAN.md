@@ -94,32 +94,32 @@ Body: { "path": "/caminho/da/nova/pasta" }
 
 ---
 
-## Passo 5 — Implementar upload de pastas
+## Passo 5 — Implementar upload de pastas ✅
 
 **Objetivo:** Permitir upload de uma pasta inteira, preservando a estrutura de subdiretórios.
 
 ### Backend
 
 **Tarefas:**
-- [ ] Alterar configuração do Multer para preservar `webkitRelativePath` nos metadados
-- [ ] Modificar `POST /api/upload` para aceitar um campo adicional `basePath` (diretório destino)
-- [ ] Ao receber arquivos com `webkitRelativePath`, criar os subdiretórios automaticamente antes de salvar
-- [ ] Garantir que toda a criação de diretórios usa o helper `resolveSafePath` (Passo 3)
-- [ ] Alterar o `multer.diskStorage.destination` para ser dinâmico baseado no path relativo do arquivo
+- [x] Alterar configuração do Multer para preservar `webkitRelativePath` nos metadados
+- [x] Modificar `POST /api/upload` para aceitar um campo adicional `basePath` (diretório destino)
+- [x] Ao receber arquivos com `webkitRelativePath`, criar os subdiretórios automaticamente antes de salvar
+- [x] Garantir que toda a criação de diretórios usa o helper `resolveSafePath` (Passo 3)
+- [x] Alterar o `multer.diskStorage.destination` para ser dinâmico baseado no path relativo do arquivo
 
 ### Frontend
 
 **Tarefas:**
-- [ ] Adicionar atributos `webkitdirectory` e `directory` ao input de arquivo (para upload via clique)
-- [ ] Criar toggle ou botão separado para alternar entre "Upload de Arquivos" e "Upload de Pasta"
-- [ ] No drag-and-drop, usar `DataTransferItem.webkitGetAsEntry()` para detectar pastas e iterar recursivamente
-- [ ] Montar o `FormData` incluindo o `webkitRelativePath` de cada arquivo
-- [ ] Incluir no FormData o `basePath` (diretório atual onde o usuário está)
-- [ ] Exibir progresso do upload com contagem de arquivos da pasta
+- [x] Adicionar atributos `webkitdirectory` e `directory` ao input de arquivo (para upload via clique)
+- [x] Criar toggle ou botão separado para alternar entre "Upload de Arquivos" e "Upload de Pasta"
+- [x] No drag-and-drop, usar `DataTransferItem.webkitGetAsEntry()` para detectar pastas e iterar recursivamente
+- [x] Montar o `FormData` incluindo o `webkitRelativePath` de cada arquivo
+- [x] Incluir no FormData o `basePath` (diretório atual onde o usuário está)
+- [x] Exibir progresso do upload com contagem de arquivos da pasta
 
 ---
 
-## Passo 6 — Implementar download de pasta como ZIP
+## Passo 6 — Implementar download de pasta como ZIP ✅
 
 **Objetivo:** Permitir baixar todo o conteúdo de uma pasta como um único arquivo `.zip`.
 
@@ -131,22 +131,22 @@ GET /api/download-folder?path=/caminho/da/pasta
 ```
 
 **Tarefas:**
-- [ ] Instalar dependência `archiver` (`npm install archiver`)
-- [ ] Criar rota `GET /api/download-folder` protegida por `requireAuth`
-- [ ] Validar o path com `resolveSafePath`
-- [ ] Verificar que o path aponta para um diretório
-- [ ] Usar `archiver` para criar um ZIP em streaming (sem carregar tudo em memória)
-- [ ] Configurar headers: `Content-Type: application/zip`, `Content-Disposition: attachment; filename="nome-pasta.zip"`
-- [ ] Fazer pipe do archiver direto para `res` (stream)
-- [ ] Tratar erros do archiver (diretório vazio, permissão negada)
+- [x] Instalar dependência `archiver` (`npm install archiver`)
+- [x] Criar rota `GET /api/download-folder` protegida por `requireAuth`
+- [x] Validar o path com `resolveSafePath`
+- [x] Verificar que o path aponta para um diretório
+- [x] Usar `archiver` para criar um ZIP em streaming (sem carregar tudo em memória)
+- [x] Configurar headers: `Content-Type: application/zip`, `Content-Disposition: attachment; filename="nome-pasta.zip"`
+- [x] Fazer pipe do archiver direto para `res` (stream)
+- [x] Tratar erros do archiver (diretório vazio, permissão negada)
 
 ### Frontend
 
 **Tarefas:**
-- [ ] Adicionar botão "Baixar pasta" (⬇️📁) nos cards de pasta na listagem
-- [ ] Ao clicar, redirecionar para `/api/download-folder?path=...`
-- [ ] Adicionar botão "Baixar tudo" no header quando estiver dentro de uma pasta
-- [ ] Mostrar feedback visual durante o download (toast informativo)
+- [x] Adicionar botão "Baixar pasta" (⬇️📁) nos cards de pasta na listagem
+- [x] Ao clicar, redirecionar para `/api/download-folder?path=...`
+- [x] Adicionar botão "Baixar tudo" no header quando estiver dentro de uma pasta
+- [x] Mostrar feedback visual durante o download (toast informativo)
 
 ---
 

@@ -7,6 +7,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const mime = require('mime-types');
+const archiver = require('archiver');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -296,6 +297,55 @@ app.get('/api/download/*', requireAuth, async (req, res) => {
       return res.status(400).json({ error: err.message });
     }
     res.status(500).json({ error: 'Failed to download file' });
+  }
+});
+
+// GET /api/download-folder?path=/caminho/da/pasta
+app.get('/api/download-folder', requireAuth, async (req, res) => {
+  try {
+    const userPath = req.query.path;
+    if (!userPath) return res.status(400).json({ error: 'No path specified' });
+
+    const targetDir = resolveSafePath(UPLOADS_DIR, userPath);
+
+    let stat;
+    try {
+      stat = await fs.promises.stat(targetDir);
+    } catch {
+      return res.status(404).json({ error: 'Directory not found' });
+    }
+
+    if (!stat.isDirectory()) {
+      return res.status(400).json({ error: 'Path is not a directory' });
+    }
+
+    const folderName = path.basename(userPath);
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename*=UTF-8''${encodeURIComponent(folderName)}.zip`
+    );
+
+    const archive = archiver('zip', { zlib: { level: 5 } });
+
+    archive.on('error', (err) => {
+      if (!res.headersSent) {
+        res.status(500).json({ error: 'Failed to create ZIP' });
+      } else {
+        res.end();
+      }
+    });
+
+    archive.pipe(res);
+    archive.directory(targetDir, folderName);
+    await archive.finalize();
+  } catch (err) {
+    if (err.message === 'Path traversal detected' || err.message === 'Invalid path') {
+      return res.status(400).json({ error: err.message });
+    }
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Failed to download folder' });
+    }
   }
 });
 
