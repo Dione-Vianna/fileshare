@@ -150,19 +150,19 @@ GET /api/download-folder?path=/caminho/da/pasta
 
 ---
 
-## Passo 7 — Atualizar o frontend para navegação de pastas
+## Passo 7 — Atualizar o frontend para navegação de pastas ✅
 
 **Objetivo:** Adaptar toda a UI para suportar navegação hierárquica.
 
 **Tarefas:**
-- [ ] Implementar estado de navegação: variável `currentPath` que rastreia o diretório atual
-- [ ] Ao clicar em uma pasta, atualizar `currentPath` e recarregar `loadFiles(currentPath)`
-- [ ] Implementar componente de breadcrumb clicável
-- [ ] Atualizar busca para filtrar dentro do diretório atual
-- [ ] Ordenar listagem: pastas primeiro, depois arquivos (ambos por data)
-- [ ] Atualizar empty state para diferenciar "pasta vazia" de "nenhum arquivo encontrado"
-- [ ] Adaptar drag-and-drop para funcionar com o `currentPath` (upload vai para a pasta atual)
-- [ ] Atualizar responsividade mobile para o breadcrumb
+- [x] Implementar estado de navegação: variável `currentPath` que rastreia o diretório atual
+- [x] Ao clicar em uma pasta, atualizar `currentPath` e recarregar `loadFiles(currentPath)`
+- [x] Implementar componente de breadcrumb clicável
+- [x] Atualizar busca para filtrar dentro do diretório atual
+- [x] Ordenar listagem: pastas primeiro, depois arquivos (ambos por data)
+- [x] Atualizar empty state para diferenciar "pasta vazia" de "nenhum arquivo encontrado"
+- [x] Adaptar drag-and-drop para funcionar com o `currentPath` (upload vai para a pasta atual)
+- [x] Atualizar responsividade mobile para o breadcrumb
 
 ---
 
