@@ -1,4 +1,4 @@
-version: '3.8'
+version: "3.8"
 
 services:
   fileshare:
@@ -6,7 +6,7 @@ services:
     container_name: fileshare
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "9999:3000"
     volumes:
       - fileshare_uploads:/app/uploads
     env_file:
