@@ -11,6 +11,10 @@ const uploadRoutes = require('./routes/upload.routes');
 
 const app = express();
 
+// Behind a single reverse proxy (Traefik): trust the first hop so the real
+// client IP is read from X-Forwarded-For (required by express-rate-limit).
+app.set('trust proxy', 1);
+
 // ─── Global middleware ──────────────────────────────────────────────────────
 app.use(express.json());
 app.use(cookieParser());
